@@ -140,6 +140,18 @@
   .rr details dl { display: grid; grid-template-columns: minmax(130px, 220px) 1fr; gap: var(--cds-gap-sm) var(--cds-gap-md); margin: var(--cds-gap-md) 0 0; font-size: var(--cds-font-size-caption); line-height: 1.5; }
   .rr details dt { font-weight: var(--cds-font-weight-medium); } .rr details dd { margin: 0; color: var(--color-fg-muted); }
   @media (max-width: 520px) { .rr details dl { grid-template-columns: 1fr; } .rr details dd { margin-bottom: var(--cds-gap-xs); } }
+  .cl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-md); }
+  .cl-inputs { display: flex; flex-direction: column; gap: var(--cds-gap-md); }
+  .cl-row { display: grid; grid-template-columns: 1fr auto; gap: 4px var(--cds-gap-sm); align-items: baseline; }
+  .cl-row label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .cl-row output { font-weight: var(--cds-font-weight-medium); }
+  .cl-row input { grid-column: 1 / -1; width: 100%; accent-color: #1F7DB5; }
+  .cl-result { border-top: 6px solid var(--color-border-line); }
+  .cl-name { font-family: var(--font-anthropic-serif); font-size: 2.6rem; line-height: 1.1; margin: var(--cds-gap-xs) 0 var(--cds-gap-sm); }
+  .cl-border { margin-top: var(--cds-gap-sm) !important; font-size: var(--cds-font-size-caption); padding: 8px 12px; background: var(--color-bg); border-radius: var(--cds-radius); }
+  .cl-drow { display: grid; grid-template-columns: 76px 1fr 48px; gap: var(--cds-gap-sm); align-items: center; margin-top: 8px; font-size: var(--cds-font-size-caption); }
+  .cl-dbar { height: 12px; border-radius: 3px; }
+  .cl-dtrack { background: var(--color-bg); border-radius: 3px; }
   .rr-foot { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); line-height: 1.5; }
 </style>
 
@@ -177,7 +189,7 @@
   <section id="regimenes" class="rr-section">
     <div>
       <h2>Los tres regímenes</h2>
-      <p class="rr-intro">Cada régimen es el perfil típico de una acción en un día dado, según cinco variables de riesgo. Los valores son la mediana de cada régimen.</p>
+      <p class="rr-intro">Cada régimen es el perfil típico de una acción en un día dado, según cinco variables de riesgo. Los valores son promedios dentro del régimen.</p>
     </div>
     <div class="rr-controls">
       <label>Periodo
@@ -230,6 +242,43 @@
           <dt>Caída desde el máximo</dt><dd data-draw="valor" data-source="perfil_legible" data-field="caida" data-where="regimen=Estrés" data-fmt="spct1">—</dd>
           <dt>Volumen frente al habitual</dt><dd data-draw="valor" data-source="perfil_legible" data-field="volumen" data-where="regimen=Estrés" data-fmt="spct1">—</dd>
         </dl>
+      </div>
+    </div>
+  </section>
+
+  <section id="clasificar" class="rr-section">
+    <div>
+      <h2>Clasificar un día</h2>
+      <p class="rr-intro">Describe un día de una acción con las cinco variables y el modelo indica en qué régimen cae. Se aplican el mismo recorte, el mismo escalado y los mismos centros del modelo entrenado con 2020–2022 (comprobado en Colab: coincide al 100 % con el modelo guardado en 200.000 días).</p>
+    </div>
+    <div class="rr-controls">
+      <span class="rr-muted">Cargar un día típico:</span>
+      <div class="rr-seg" role="group" aria-label="Día típico">
+        <button type="button" class="cl-preset" data-reg="Calma">Calma</button>
+        <button type="button" class="cl-preset" data-reg="Impulso">Impulso</button>
+        <button type="button" class="cl-preset" data-reg="Estrés">Estrés</button>
+      </div>
+    </div>
+    <div class="cl-grid">
+      <div class="rr-card cl-inputs">
+        <div class="cl-row"><label for="cl-vol">Volatilidad anual</label><output id="cl-vol-o">—</output>
+          <input type="range" id="cl-vol" min="10" max="180" step="1" value="40"></div>
+        <div class="cl-row"><label for="cl-cvol">Volatilidad frente al trimestre</label><output id="cl-cvol-o">—</output>
+          <input type="range" id="cl-cvol" min="-55" max="65" step="1" value="0"></div>
+        <div class="cl-row"><label for="cl-rend">Rendimiento del último mes</label><output id="cl-rend-o">—</output>
+          <input type="range" id="cl-rend" min="-40" max="50" step="1" value="0"></div>
+        <div class="cl-row"><label for="cl-caida">Caída desde el máximo de 3 meses</label><output id="cl-caida-o">—</output>
+          <input type="range" id="cl-caida" min="-60" max="0" step="1" value="-10"></div>
+        <div class="cl-row"><label for="cl-volu">Volumen frente al habitual</label><output id="cl-volu-o">—</output>
+          <input type="range" id="cl-volu" min="-45" max="270" step="1" value="0"></div>
+      </div>
+      <div class="rr-card cl-result" aria-live="polite">
+        <div class="rr-label">Régimen asignado</div>
+        <div class="cl-name" id="cl-name">—</div>
+        <p class="rr-muted" id="cl-desc">—</p>
+        <p class="cl-border" id="cl-border" hidden></p>
+        <div class="rr-label" style="margin-top:var(--cds-gap-md)">Distancia a cada centro (la más corta decide)</div>
+        <div id="cl-dist"></div>
       </div>
     </div>
   </section>
@@ -457,7 +506,7 @@
 
   dash.calc("perfil_legible", {
     title: "Perfil de cada régimen en porcentaje",
-    description: "Medianas de las cinco variables del periodo y grupo elegidos, pasados a porcentaje: volatilidad y caída por 100; cambio de volatilidad, rendimiento y volumen, que están en logaritmos, como exp(x) − 1.",
+    description: "Promedios de las cinco variables del periodo y grupo elegidos, pasados a porcentaje: volatilidad y caída por 100; cambio de volatilidad, rendimiento y volumen, que están en logaritmos, como exp(x) − 1.",
     inputs: ["perfiles"],
     fn: (perfiles) => {
       const p = dash.params();
@@ -564,7 +613,7 @@
 
 <script>
   // ---------- Gráfico de áreas apiladas ----------
-  window.rrSerieDiaria = function (datos, grupo) {
+  function rrSerieDiaria(datos, grupo) {
     const m = new Map();
     for (const r of datos) {
       if (r.grupo !== grupo) continue;
@@ -573,21 +622,21 @@
       o[r.regimen] = +r.pct;
     }
     return [...m.values()].sort((a, b) => a.t - b.t);
-  };
+  }
 
-  window.rrEjeX = function (svg, x, alto, ancho) {
+  function rrEjeX(svg, x, alto, ancho) {
     const n = ancho < 520 ? d3.utcYear.every(2) : d3.utcYear.every(1);
     svg.append("g").attr("transform", `translate(0,${alto})`)
       .call(d3.axisBottom(x).ticks(n).tickFormat(rr.fAnio).tickSizeOuter(0));
-  };
+  }
 
-  window.rrEtiquetasBloque = function (svg, x, filas) {
+  function rrEtiquetasBloque(svg, x, filas) {
     for (const b of rr.bloques) {
       const f = filas.filter((r) => r.bloque === b); if (!f.length) continue;
       svg.append("text").attr("x", (x(f[0].t) + x(f[f.length - 1].t)) / 2).attr("y", -8)
         .attr("text-anchor", "middle").text(rr.bloquesCortos[b]);
     }
-  };
+  }
 
   dash.draw("evol", (el) => {
     const d = dash.data("diario");
@@ -866,6 +915,85 @@
       .attr("x", (r) => x(r.k) + x.bandwidth() / 2).attr("y", (r) => y(r.v) - 5).attr("text-anchor", "middle")
       .style("fill", "var(--color-fg)").text((r) => rr.fmt.dec2(r.v));
   });
+</script>
+
+<script>
+  // ---------- Clasificar un día (inferencia con los parámetros reales del modelo) ----------
+  // Parámetros exportados en la Actividad 24 (02_modelos/parametros_modelo.json):
+  // recorte (percentiles 1 y 99), escalado y centros de K-Means, todos ajustados con 2020-2022.
+  const CL = {
+    limInf: [0.1313111206769065, -0.7932310324598139, -0.523399223909394, -0.5945560685816845, -0.6382452980402241],
+    limSup: [1.756280097742296, 0.5001384956637205, 0.4142912421330335, 0.0, 1.318349166096612],
+    media: [0.4631780242353108, -0.0554316645720823, 0.003918947230133143, -0.12854879510434844, 0.08920391255774929],
+    desv: [0.29501145654160754, 0.26372160958490687, 0.14362727697006047, 0.1282514989721162, 0.3545844034560948],
+    centros: {
+      "Calma": [-0.42496520440225466, -0.5174079892776955, 0.07096373154004246, 0.24029012028611899, -0.49456794576677293],
+      "Impulso": [0.04677053166384946, 0.5582045192073634, 0.44149174583638784, 0.407607688074248, 0.8499069806134603],
+      "Estrés": [1.4708362716646874, 0.6291255234487165, -1.2868606759217842, -1.8375738968884667, -0.13176692808127757]
+    },
+    desc: {
+      "Calma": "Volatilidad baja y descendente, sin tendencia, cerca del máximo y con poca negociación. Riesgo bajo.",
+      "Impulso": "Volatilidad media y en aumento, precio subiendo cerca del máximo y negociación muy alta. Riesgo moderado ligado a subidas.",
+      "Estrés": "Volatilidad muy alta, pérdidas fuertes en el mes y caída profunda desde el máximo. Riesgo alto."
+    }
+  };
+  // Controles en porcentajes legibles -> variables del modelo
+  const CL_IN = [
+    { id: "cl-vol",   aVar: (v) => v / 100,              deVar: (x) => x * 100,              fmt: (v) => rr.fmt.pct0(v) },
+    { id: "cl-cvol",  aVar: (v) => Math.log(1 + v / 100), deVar: (x) => (Math.exp(x) - 1) * 100, fmt: (v) => (v > 0 ? "+" : "") + rr.fmt.pct0(v) },
+    { id: "cl-rend",  aVar: (v) => Math.log(1 + v / 100), deVar: (x) => (Math.exp(x) - 1) * 100, fmt: (v) => (v > 0 ? "+" : "") + rr.fmt.pct0(v) },
+    { id: "cl-caida", aVar: (v) => v / 100,              deVar: (x) => x * 100,              fmt: (v) => rr.fmt.pct0(v) },
+    { id: "cl-volu",  aVar: (v) => Math.log(1 + v / 100), deVar: (x) => (Math.exp(x) - 1) * 100, fmt: (v) => (v > 0 ? "+" : "") + rr.fmt.pct0(v) }
+  ];
+  function clClasificar(x) {
+    const z = x.map((v, i) => (Math.min(Math.max(v, CL.limInf[i]), CL.limSup[i]) - CL.media[i]) / CL.desv[i]);
+    return Object.entries(CL.centros).map(([n, c]) => ({ n, d: Math.sqrt(c.reduce((s, ci, i) => s + (z[i] - ci) ** 2, 0)) }))
+      .sort((a, b) => a.d - b.d);
+  }
+  function clActualizar() {
+    const inputs = CL_IN.map((c) => document.getElementById(c.id));
+    if (inputs.some((el) => !el)) return;
+    inputs.forEach((el, i) => { const o = document.getElementById(el.id + "-o"); if (o) o.textContent = CL_IN[i].fmt(+el.value); });
+    const res = clClasificar(inputs.map((el, i) => CL_IN[i].aVar(+el.value)));
+    const gana = res[0].n;
+    document.getElementById("cl-name").textContent = gana;
+    document.getElementById("cl-name").style.color = gana === "Impulso" ? "#B07800" : rr.colores[gana];
+    document.getElementById("cl-desc").textContent = CL.desc[gana];
+    document.querySelector(".cl-result").style.borderTopColor = rr.colores[gana];
+    const borde = document.getElementById("cl-border");
+    borde.hidden = !(res[0].d / res[1].d > 0.85);
+    borde.textContent = "Día en la frontera: está casi a la misma distancia de " + res[0].n + " que de " + res[1].n + ".";
+    const max = Math.max(...res.map((r) => r.d), 0.01);
+    const caja = document.getElementById("cl-dist"); caja.replaceChildren();
+    ["Calma", "Impulso", "Estrés"].forEach((n) => {
+      const r = res.find((x) => x.n === n);
+      const fila = document.createElement("div"); fila.className = "cl-drow";
+      const et = document.createElement("span"); et.textContent = n; if (n === gana) et.style.fontWeight = "600";
+      const pista = document.createElement("div"); pista.className = "cl-dtrack";
+      const barra = document.createElement("div"); barra.className = "cl-dbar";
+      barra.style.width = Math.max(2, r.d / max * 100) + "%"; barra.style.background = rr.colores[n]; barra.style.opacity = n === gana ? "1" : "0.45";
+      pista.appendChild(barra);
+      const val = document.createElement("span"); val.textContent = rr.fmt.dec2(r.d); val.style.textAlign = "right";
+      fila.append(et, pista, val); caja.appendChild(fila);
+    });
+  }
+  function clCargar(regimen) {
+    const d = dash.data("perfiles");
+    if (d.status !== "ok") return;
+    const fila = d.data.find((r) => r.grupo === "entrenamiento" && r.bloque === "entrenamiento" && r.regimen === regimen);
+    if (!fila) return;
+    const vars = ["volatilidad_21", "cambio_volatilidad", "rendimiento_21", "caida_maximo_63", "volumen_anormal"];
+    CL_IN.forEach((c, i) => {
+      const el = document.getElementById(c.id);
+      el.value = Math.round(Math.min(Math.max(c.deVar(+fila[vars[i]]), +el.min), +el.max));
+    });
+    clActualizar();
+  }
+  CL_IN.forEach((c) => { const el = document.getElementById(c.id); if (el) el.addEventListener("input", clActualizar); });
+  document.querySelectorAll(".cl-preset").forEach((b) => b.addEventListener("click", () => clCargar(b.dataset.reg)));
+  let clIniciado = false;
+  dash.onData(() => { if (!clIniciado && dash.data("perfiles").status === "ok") { clIniciado = true; clCargar("Calma"); } });
+  clActualizar();
 </script>
 
 </div>
